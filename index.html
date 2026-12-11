@@ -25,7 +25,7 @@ param(
     [string]$Preset  # Basic, Recommended or Aggressive
 )
 
-$Script:Version = '1.1.1'
+$Script:Version = '1.1.2'
 $Script:DataDir = Join-Path $env:ProgramData 'WinJunkFix'
 $Script:OldDataDir = Join-Path $env:ProgramData 'WindowsJunkRemover'  # backups from before the rename
 $Script:Backup  = New-Object System.Collections.ArrayList
@@ -99,8 +99,14 @@ function Set-RegValue {
         Kind = 'Registry'; Path = $Path; Name = $Name
         Existed = $existed; OldValue = $old; OldType = $oldType
     })
-    if (-not (Test-Path -Path $Path)) { New-Item -Path $Path -Force | Out-Null }
-    New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType $Type -Force | Out-Null
+    try {
+        if (-not (Test-Path -Path $Path)) { New-Item -Path $Path -Force -ErrorAction Stop | Out-Null }
+        New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType $Type -Force -ErrorAction Stop | Out-Null
+    } catch {
+        $Script:Backup.RemoveAt($Script:Backup.Count - 1)
+        Write-Note "$Name skipped: Windows blocks this setting on this PC"
+        return
+    }
     Write-Ok "$Name = $Value"
     $Script:Changes++
 }
@@ -440,7 +446,7 @@ function Invoke-WinJunkFix {
     try {
         foreach ($t in $chosen) {
             Write-Step $t.Title
-            & $t.Action
+            try { & $t.Action } catch { Write-Note "part of this step was skipped: $($_.Exception.Message)" }
         }
     } finally {
         Save-Backup
