@@ -52,8 +52,8 @@ jobs:
             $code = $LASTEXITCODE
             $out | Write-Host
           } finally {
-            $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Policies\Microsoft\Dsh', [Microsoft.Win32.RegistryKeyPermissionCheck]::Default, [System.Security.AccessControl.RegistryRights]'ChangePermissions, ReadPermissions')
-            $a = $k.GetAccessControl(); [void]$a.RemoveAccessRule($rule); $k.SetAccessControl($a); $k.Close()
+            $parent = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Policies\Microsoft', $true)
+            $parent.DeleteSubKeyTree('Dsh'); $parent.Close()
           }
           if ($code -ne 0) { Write-Host "Exit code $code"; exit 1 }
           if (-not ($out -match 'Windows blocks this setting')) { Write-Host 'Blocked setting was not reported'; exit 1 }
