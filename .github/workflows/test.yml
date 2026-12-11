@@ -1,0 +1,25 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Only plain ASCII (Windows PowerShell 5.1 needs it)
+        run: |
+          $bad = Select-String -Path .\JunkRemover.ps1 -Pattern '[^\x00-\x7F]'
+          if ($bad) { $bad; exit 1 }
+      - name: Lint with PSScriptAnalyzer
+        run: |
+          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path .\JunkRemover.ps1, .\tests\Test-ApplyUndo.ps1 -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPositionalParameters
+          $r | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+          if (@($r | Where-Object Severity -eq 'Error').Count -gt 0) { exit 1 }
+      - name: Dry run changes nothing
+        run: .\JunkRemover.ps1 -All -DryRun
+      - name: Apply and undo
+        run: .\tests\Test-ApplyUndo.ps1
