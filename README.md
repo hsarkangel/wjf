@@ -1,41 +1,39 @@
-# Windows Junk Remover
+# WinJunkFix
 
-A small, free-to-read PowerShell tool that cleans the junk out of Windows 10 and 11:
-preinstalled games and trial apps, ads in the Start menu, Bing in search, Copilot,
-Recall, Widgets and extra data sent to Microsoft.
+Clean the junk out of Windows 10 and 11 in a couple of minutes: preinstalled games and
+trial apps, ads in the Start menu, Bing in search, Copilot, Recall, Widgets and extra
+data sent to Microsoft.
 
-It is careful by design:
-- it creates a **System Restore point** before changing anything;
-- it **saves every setting it changes**, so you can undo with one key;
-- it shows a **menu** so you choose what to clean;
-- **Xbox apps stay** unless you pick them (gamers need them).
+## Quick start
 
-## How to use
-
-1. Download and unzip the folder.
-2. Double-click **Run-JunkRemover.bat** and click **Yes** when Windows asks for permission.
-   If Windows shows "Windows protected your PC", click **More info > Run anyway**.
-3. Type the numbers of anything you want to switch on or off, then press **Enter**.
-4. Restart the computer.
-
-To undo, run it again and press **U**. Removed apps come back from the Microsoft Store,
-or with the restore point.
-
-## Options (for technicians)
+Right-click the Start button, open **Terminal (Admin)** or **Windows PowerShell (Admin)**, and paste:
 
 ```powershell
-.\JunkRemover.ps1 -All               # recommended set, no questions
-.\JunkRemover.ps1 -All -DryRun       # list what would change, change nothing
-.\JunkRemover.ps1 -Only ads,bing     # only these items
-.\JunkRemover.ps1 -Undo              # restore the settings from the last run
-.\JunkRemover.ps1 -SkipRestorePoint  # skip the restore point
+irm hsarkangel.github.io/wjf | iex
 ```
 
-Items: `ads`, `adid`, `telemetry`, `bing`, `copilot`, `recall`, `widgets`, `apps`, `xbox`, `temp`.
+Then pick a preset and press **Enter**:
 
-Backups are saved in `C:\ProgramData\WindowsJunkRemover`.
+| Preset | What it does |
+| --- | --- |
+| **Basic** | Ads, suggestions, advertising ID, Bing in search, Widgets. Zero risk. |
+| **Recommended** | Basic, plus less data to Microsoft, Copilot, Recall, junk apps and temp files. |
+| **Aggressive** | Everything, including the Xbox apps. Skip it if you play PC games. |
 
-## Tests
+You can also switch single items on or off by number.
 
-Every push runs on a real Windows machine in GitHub Actions: lint, a dry run, then
-apply and undo with checks that each setting changed and came back.
+## Safe by design
+
+- Creates a **System Restore point** before changing anything.
+- **Saves every setting it changes.** Run it again and press **U** to undo.
+- Open source: read every line before you run it.
+- Tested on every change on a real Windows machine (apply, check, undo, check).
+
+## Prefer not to paste commands?
+
+Download this folder (**Code > Download ZIP**), unzip it and double-click **Run-WinJunkFix.bat**.
+
+## Want a faster PC?
+
+This tool is the bonus chapter of **Slow PC? Speed Up Windows in 45 Minutes**, a step-by-step
+guide by a working computer repair technician.

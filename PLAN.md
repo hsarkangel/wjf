@@ -1,28 +1,29 @@
-# PLAN - Windows Junk Remover v1.0
+# PLAN - comando curto pelo GitHub Pages + novo nome
 
-Goal: a small, reversible PowerShell tool that removes preinstalled junk and turns off
-ads, tracking and AI extras. Tweaks only, no app installer.
+Nome provisorio: WinJunkFix (aguardando confirmacao do Gustavo)
+Comando final: irm hsarkangel.github.io/wjf | iex
 
-## Files
-- `JunkRemover.ps1` - the tool (Windows PowerShell 5.1, ASCII only)
-- `Run-JunkRemover.bat` - double-click launcher for non-technical users
-- `tests/Test-ApplyUndo.ps1` - applies all tweaks, checks values, undoes, checks restore
-- `.github/workflows/test.yml` - runs lint (PSScriptAnalyzer), dry run and apply/undo on a Windows runner
-- `README.md` - how to use
+## Arquivos (repo hsarkangel/junkremover -> renomear para hsarkangel/wjf)
+1. JunkRemover.ps1 -> WinJunkFix.ps1 (troca nome no banner, $Script:SourceUrl, pasta de backup)
+2. index.html (copia exata do WinJunkFix.ps1, e o que o GitHub Pages entrega na raiz)
+3. .nojekyll (vazio, impede o GitHub de mexer no arquivo)
+4. Run-JunkRemover.bat -> Run-WinJunkFix.bat
+5. tests/Test-ApplyUndo.ps1 e .github/workflows/test.yml (novos nomes + teste que confere index.html == WinJunkFix.ps1)
+6. README.md (novo nome e comando curto)
+7. Guia (Claude Doc): Passo 9 com o novo nome e o comando curto
+8. Repo privado windows-junk-remover: mesmas trocas do script
 
-## Safety
-- System Restore point before any change (skippable with -SkipRestorePoint)
-- Every registry change saved to `%ProgramData%\WindowsJunkRemover\backup-*.json`
-- `-Undo` restores the latest backup; `-DryRun` changes nothing
-- Xbox apps are off by default (gamers need them)
+## Casos extremos
+- Pages so funciona com o repo publico (voce precisa tornar publico).
+- hsarkangel.github.io/wjf redireciona para /wjf/; o irm segue o redirecionamento.
+- Pasta de backup antiga (WindowsJunkRemover): o -Undo vai procurar nas duas pastas, para nao perder backups ja feitos.
+- Pages leva alguns minutos para publicar depois de ativado.
 
-## Edge cases
-- Restore point limit (1 per 24h): frequency key set to 0 during creation, then put back
-- Windows Server / no System Restore: warns and asks (or continues with -All)
-- Apps not installed: skipped. Locked temp files: skipped
-- Not admin: relaunches itself elevated
-- Removed apps are NOT reinstalled by -Undo (Microsoft Store or restore point)
+## Reversao
+- Renomear o repo de volta para junkremover (GitHub redireciona o nome antigo).
+- git revert do commit da troca de nome.
+- Desativar Pages em Settings > Pages.
 
-## Rollback
-- On a PC: `JunkRemover.ps1 -Undo`, or System Restore to the point it created
-- Repo: revert the commit
+## Verificacao
+- CI no Windows: lint, dry run, presets, quick-start, apply/undo, index.html identico ao .ps1.
+- Depois de publico: baixar hsarkangel.github.io/wjf e comparar com o arquivo do repo.

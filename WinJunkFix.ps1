@@ -1,19 +1,19 @@
 <#
 .SYNOPSIS
-    Windows Junk Remover - removes preinstalled junk apps and turns off ads,
+    WinJunkFix - removes preinstalled junk apps and turns off ads,
     tracking and AI extras in Windows 10 and 11. Every setting it changes is
     saved, so it can be undone.
 
 .EXAMPLE
-    .\JunkRemover.ps1                  # menu: pick what to clean
-    .\JunkRemover.ps1 -All             # apply the recommended set, no questions
-    .\JunkRemover.ps1 -All -DryRun     # show what would change, change nothing
-    .\JunkRemover.ps1 -Undo            # put back the settings from the last run
-    .\JunkRemover.ps1 -Only ads,bing   # apply only these items
-    .\JunkRemover.ps1 -Preset Basic    # Basic, Recommended or Aggressive, no questions
+    .\WinJunkFix.ps1                    # menu: pick what to clean
+    .\WinJunkFix.ps1 -All             # apply the recommended set, no questions
+    .\WinJunkFix.ps1 -All -DryRun     # show what would change, change nothing
+    .\WinJunkFix.ps1 -Undo            # put back the settings from the last run
+    .\WinJunkFix.ps1 -Only ads,bing   # apply only these items
+    .\WinJunkFix.ps1 -Preset Basic    # Basic, Recommended or Aggressive, no questions
 
     Quick start from any PowerShell window:
-    irm https://raw.githubusercontent.com/hsarkangel/junkremover/main/JunkRemover.ps1 | iex
+    irm hsarkangel.github.io/wjf | iex
 #>
 [CmdletBinding()]
 param(
@@ -26,18 +26,19 @@ param(
 )
 
 $Script:Version = '1.0.0'
-$Script:DataDir = Join-Path $env:ProgramData 'WindowsJunkRemover'
+$Script:DataDir = Join-Path $env:ProgramData 'WinJunkFix'
+$Script:OldDataDir = Join-Path $env:ProgramData 'WindowsJunkRemover'  # backups from before the rename
 $Script:Backup  = New-Object System.Collections.ArrayList
 $Script:Changes = 0
 $Script:BoundParams = $PSBoundParameters
-$Script:SourceUrl = 'https://raw.githubusercontent.com/hsarkangel/junkremover/main/JunkRemover.ps1'
+$Script:SourceUrl = 'https://hsarkangel.github.io/wjf/'
 
 # ---------------------------------------------------------------- output
 
 function Write-Banner {
     Write-Host ''
     Write-Host '  ==============================================' -ForegroundColor Cyan
-    Write-Host "     WINDOWS JUNK REMOVER  v$Script:Version" -ForegroundColor Cyan
+    Write-Host "         WINJUNKFIX  v$Script:Version" -ForegroundColor Cyan
     Write-Host '     Clean, faster, quieter Windows' -ForegroundColor Cyan
     Write-Host '  ==============================================' -ForegroundColor Cyan
     if ($DryRun) { Write-Host '     DRY RUN: nothing will be changed' -ForegroundColor Yellow }
@@ -257,7 +258,7 @@ function New-SafetyRestorePoint {
         # Windows only allows one restore point a day unless this is 0.
         New-ItemProperty -Path $freqKey -Name 'SystemRestorePointCreationFrequency' -Value 0 -PropertyType DWord -Force | Out-Null
         Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction Stop
-        Checkpoint-Computer -Description "Windows Junk Remover $Script:Version" -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
+        Checkpoint-Computer -Description "WinJunkFix $Script:Version" -RestorePointType 'MODIFY_SETTINGS' -ErrorAction Stop
         Write-Ok 'restore point created'
     } catch {
         Write-Note "Could not create a restore point: $($_.Exception.Message)"
@@ -286,7 +287,7 @@ function Save-Backup {
 
 function Invoke-Undo {
     Write-Step 'Putting back the settings from the last run'
-    $files = @(Get-ChildItem -Path $Script:DataDir -Filter 'backup-*.json' -ErrorAction SilentlyContinue |
+    $files = @(Get-ChildItem -Path $Script:DataDir, $Script:OldDataDir -Filter 'backup-*.json' -ErrorAction SilentlyContinue |
         Sort-Object -Property Name -Descending)
     if ($files.Count -eq 0) { Write-Note 'No saved settings found. Nothing to undo.'; return }
     $file = $files[0]
@@ -363,7 +364,7 @@ function Show-Menu {
 
 # ---------------------------------------------------------------- main
 
-function Invoke-JunkRemover {
+function Invoke-WinJunkFix {
     Set-StrictMode -Version 2
     $ErrorActionPreference = 'Stop'
 
@@ -441,4 +442,4 @@ function Invoke-JunkRemover {
     if ($interactive) { Read-Host '  Press Enter to close' | Out-Null }
 }
 
-Invoke-JunkRemover
+Invoke-WinJunkFix

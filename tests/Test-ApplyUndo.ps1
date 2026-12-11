@@ -1,6 +1,6 @@
 # Applies the recommended set, checks the settings changed, undoes, checks they came back.
 $ErrorActionPreference = 'Stop'
-$tool = Join-Path $PSScriptRoot '..\JunkRemover.ps1'
+$tool = Join-Path $PSScriptRoot '..\WinJunkFix.ps1'
 
 function Get-Val([string]$Path, [string]$Name) {
     if (Test-Path -Path $Path) {

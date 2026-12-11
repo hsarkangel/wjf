@@ -10,25 +10,28 @@ jobs:
       - uses: actions/checkout@v4
       - name: Only plain ASCII (Windows PowerShell 5.1 needs it)
         run: |
-          $bad = Select-String -Path .\JunkRemover.ps1 -Pattern '[^\x00-\x7F]'
+          $bad = Select-String -Path .\WinJunkFix.ps1 -Pattern '[^\x00-\x7F]'
           if ($bad) { $bad; exit 1 }
+      - name: index.html is an exact copy of WinJunkFix.ps1 (it is what the short command downloads)
+        run: |
+          if ((Get-FileHash .\index.html).Hash -ne (Get-FileHash .\WinJunkFix.ps1).Hash) { Write-Host 'index.html is out of date'; exit 1 }
       - name: Lint with PSScriptAnalyzer
         run: |
           Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = foreach ($f in '.\JunkRemover.ps1', '.\tests\Test-ApplyUndo.ps1') { Invoke-ScriptAnalyzer -Path $f -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPositionalParameters }
+          $r = foreach ($f in '.\WinJunkFix.ps1', '.\tests\Test-ApplyUndo.ps1') { Invoke-ScriptAnalyzer -Path $f -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPositionalParameters }
           $r | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
           if (@($r | Where-Object Severity -eq 'Error').Count -gt 0) { exit 1 }
       - name: Dry run changes nothing
-        run: .\JunkRemover.ps1 -All -DryRun
+        run: .\WinJunkFix.ps1 -All -DryRun
       - name: Presets (dry run)
         run: |
-          .\JunkRemover.ps1 -Preset Basic -DryRun
-          .\JunkRemover.ps1 -Preset Aggressive -DryRun
+          .\WinJunkFix.ps1 -Preset Basic -DryRun
+          .\WinJunkFix.ps1 -Preset Aggressive -DryRun
       - name: Quick-start mode (irm | iex) opens the menu and quits without closing PowerShell
         timeout-minutes: 3
         run: |
-          $out = 'q' | powershell.exe -NoProfile -Command "Get-Content -Raw .\JunkRemover.ps1 | Invoke-Expression; 'STILL-ALIVE'"
+          $out = 'q' | powershell.exe -NoProfile -Command "Get-Content -Raw .\WinJunkFix.ps1 | Invoke-Expression; 'STILL-ALIVE'"
           $out | Write-Host
           if (-not ($out -match 'STILL-ALIVE')) { Write-Host 'PowerShell window would have closed'; exit 1 }
           if (-not ($out -match 'Presets')) { Write-Host 'Menu did not show'; exit 1 }
