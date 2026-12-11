@@ -35,5 +35,11 @@ jobs:
           $out | Write-Host
           if (-not ($out -match 'STILL-ALIVE')) { Write-Host 'PowerShell window would have closed'; exit 1 }
           if (-not ($out -match 'Presets')) { Write-Host 'Menu did not show'; exit 1 }
+      - name: Thank-you screen shows after a real run
+        run: |
+          $out = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\WinJunkFix.ps1 -Only ads -SkipRestorePoint | Out-String
+          $out | Write-Host
+          if (-not ($out -match 'Thanks for using WinJunkFix') -or -not ($out -match '@lginfo')) { Write-Host 'Thank-you screen missing'; exit 1 }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\WinJunkFix.ps1 -Undo | Out-Null
       - name: Apply and undo
         run: .\tests\Test-ApplyUndo.ps1

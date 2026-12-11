@@ -25,7 +25,7 @@ param(
     [string]$Preset  # Basic, Recommended or Aggressive
 )
 
-$Script:Version = '1.0.0'
+$Script:Version = '1.1.0'
 $Script:DataDir = Join-Path $env:ProgramData 'WinJunkFix'
 $Script:OldDataDir = Join-Path $env:ProgramData 'WindowsJunkRemover'  # backups from before the rename
 $Script:Backup  = New-Object System.Collections.ArrayList
@@ -48,6 +48,18 @@ function Write-Step([string]$Message) { Write-Host "  > $Message" -ForegroundCol
 function Write-Ok([string]$Message)   { Write-Host "    OK  $Message" -ForegroundColor Green }
 function Write-Skip([string]$Message) { Write-Host "    --  $Message" -ForegroundColor DarkGray }
 function Write-Note([string]$Message) { Write-Host "    !!  $Message" -ForegroundColor Yellow }
+
+function Show-ThankYou {
+    Write-Host ''
+    Write-Host '  ==============================================' -ForegroundColor Magenta
+    Write-Host '     Thanks for using WinJunkFix!' -ForegroundColor Magenta
+    Write-Host '     Enjoy your cleaner, faster Windows.' -ForegroundColor Magenta
+    Write-Host ''
+    Write-Host '     Follow us on Instagram: @lginfo' -ForegroundColor Magenta
+    Write-Host '     https://instagram.com/lginfo' -ForegroundColor Magenta
+    Write-Host '  ==============================================' -ForegroundColor Magenta
+    Write-Host ''
+}
 
 # ---------------------------------------------------------------- helpers
 
@@ -319,6 +331,7 @@ function Invoke-Undo {
     Write-Host ''
     Write-Note 'Removed apps are not reinstalled. Get them back from the Microsoft Store, or use the restore point.'
     Write-Note 'Restart the computer to finish.'
+    if (-not $DryRun) { Show-ThankYou }
 }
 
 # ---------------------------------------------------------------- menu
@@ -367,6 +380,8 @@ function Show-Menu {
 function Invoke-WinJunkFix {
     Set-StrictMode -Version 2
     $ErrorActionPreference = 'Stop'
+    # Hide Windows' own progress bars, which show in the system language.
+    $ProgressPreference = 'SilentlyContinue'
 
     if (-not (Test-IsAdmin)) {
         Write-Host 'Asking Windows for administrator rights...'
@@ -438,6 +453,7 @@ function Invoke-WinJunkFix {
     } else {
         Write-Host "  Done: $Script:Changes change(s) made." -ForegroundColor Green
         Write-Host '  Restart the computer to finish. To undo, run this tool again and press U.' -ForegroundColor Green
+        Show-ThankYou
     }
     if ($interactive) { Read-Host '  Press Enter to close' | Out-Null }
 }
