@@ -52,8 +52,7 @@ jobs:
             $code = $LASTEXITCODE
             $out | Write-Host
           } finally {
-            $parent = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Policies\Microsoft', $true)
-            $parent.DeleteSubKeyTree('Dsh'); $parent.Close()
+            try { Remove-Item -Path $p -Recurse -Force -ErrorAction Stop } catch { Write-Host "Cleanup note (runner is thrown away): $($_.Exception.Message)" }
           }
           if ($code -ne 0) { Write-Host "Exit code $code"; exit 1 }
           if (-not ($out -match 'Windows blocks this setting')) { Write-Host 'Blocked setting was not reported'; exit 1 }
