@@ -25,7 +25,7 @@ param(
     [string]$Preset  # Basic, Recommended or Aggressive
 )
 
-$Script:Version = '1.1.0'
+$Script:Version = '1.1.1'
 $Script:DataDir = Join-Path $env:ProgramData 'WinJunkFix'
 $Script:OldDataDir = Join-Path $env:ProgramData 'WindowsJunkRemover'  # backups from before the rename
 $Script:Backup  = New-Object System.Collections.ArrayList
@@ -55,8 +55,7 @@ function Show-ThankYou {
     Write-Host '     Thanks for using WinJunkFix!' -ForegroundColor Magenta
     Write-Host '     Enjoy your cleaner, faster Windows.' -ForegroundColor Magenta
     Write-Host ''
-    Write-Host '     Follow us on Instagram: @lginfo' -ForegroundColor Magenta
-    Write-Host '     https://instagram.com/lginfo' -ForegroundColor Magenta
+    Write-Host '     Created by LG Informatica' -ForegroundColor Magenta
     Write-Host '  ==============================================' -ForegroundColor Magenta
     Write-Host ''
 }

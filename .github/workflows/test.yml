@@ -39,7 +39,7 @@ jobs:
         run: |
           $out = powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\WinJunkFix.ps1 -Only ads -SkipRestorePoint | Out-String
           $out | Write-Host
-          if (-not ($out -match 'Thanks for using WinJunkFix') -or -not ($out -match '@lginfo')) { Write-Host 'Thank-you screen missing'; exit 1 }
+          if (-not ($out -match 'Thanks for using WinJunkFix') -or -not ($out -match 'Created by LG Informatica')) { Write-Host 'Thank-you screen missing'; exit 1 }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\WinJunkFix.ps1 -Undo | Out-Null
       - name: Apply and undo
         run: .\tests\Test-ApplyUndo.ps1
