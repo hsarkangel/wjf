@@ -16,7 +16,7 @@ jobs:
         run: |
           Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = Invoke-ScriptAnalyzer -Path .\JunkRemover.ps1, .\tests\Test-ApplyUndo.ps1 -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPositionalParameters
+          $r = foreach ($f in '.\JunkRemover.ps1', '.\tests\Test-ApplyUndo.ps1') { Invoke-ScriptAnalyzer -Path $f -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseShouldProcessForStateChangingFunctions, PSAvoidUsingPositionalParameters }
           $r | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
           if (@($r | Where-Object Severity -eq 'Error').Count -gt 0) { exit 1 }
       - name: Dry run changes nothing
