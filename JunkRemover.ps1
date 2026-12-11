@@ -22,7 +22,7 @@ param(
     [switch]$Undo,
     [switch]$SkipRestorePoint,
     [string[]]$Only,
-    [ValidateSet('Basic', 'Recommended', 'Aggressive')][string]$Preset
+    [string]$Preset  # Basic, Recommended or Aggressive
 )
 
 $Script:Version = '1.0.0'
@@ -393,6 +393,11 @@ function Invoke-JunkRemover {
     }
 
     $validIds = @($Tweaks | ForEach-Object { $_.Id })
+    if ($Preset) {
+        $match = @($Presets.Keys | Where-Object { $_ -eq $Preset })
+        if ($match.Count -eq 0) { throw "Unknown preset '$Preset'. Use Basic, Recommended or Aggressive." }
+        $Preset = $match[0]
+    }
     if ($Only) {
         $wanted = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLower() })
         $unknown = @($wanted | Where-Object { $validIds -notcontains $_ })
