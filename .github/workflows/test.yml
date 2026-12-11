@@ -41,6 +41,8 @@ jobs:
           $out | Write-Host
           if (-not ($out -match 'Thanks for using WinJunkFix') -or -not ($out -match 'Created by LG Informatica')) { Write-Host 'Thank-you screen missing'; exit 1 }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\WinJunkFix.ps1 -Undo | Out-Null
+      - name: Apply and undo
+        run: .\tests\Test-ApplyUndo.ps1
       - name: A setting that Windows blocks is skipped and the run still finishes
         run: |
           $p = 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh'
@@ -52,12 +54,10 @@ jobs:
             $code = $LASTEXITCODE
             $out | Write-Host
           } finally {
-            try { Remove-Item -Path $p -Recurse -Force -ErrorAction Stop } catch { Write-Host "Cleanup note (runner is thrown away): $($_.Exception.Message)" }
+            Write-Host "The test lock stays on this throwaway runner, so this step runs last."
           }
           if ($code -ne 0) { Write-Host "Exit code $code"; exit 1 }
           if (-not ($out -match 'Windows blocks this setting')) { Write-Host 'Blocked setting was not reported'; exit 1 }
           if (-not ($out -match 'Thanks for using WinJunkFix')) { Write-Host 'Run stopped before the end'; exit 1 }
           if ($out -match 'UnauthorizedAccess') { Write-Host 'Raw error leaked'; exit 1 }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\WinJunkFix.ps1 -Undo | Out-Null
-      - name: Apply and undo
-        run: .\tests\Test-ApplyUndo.ps1
