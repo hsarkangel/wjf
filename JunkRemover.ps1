@@ -10,6 +10,10 @@
     .\JunkRemover.ps1 -All -DryRun     # show what would change, change nothing
     .\JunkRemover.ps1 -Undo            # put back the settings from the last run
     .\JunkRemover.ps1 -Only ads,bing   # apply only these items
+    .\JunkRemover.ps1 -Preset Basic    # Basic, Recommended or Aggressive, no questions
+
+    Quick start from any PowerShell window:
+    irm https://raw.githubusercontent.com/hsarkangel/junkremover/main/JunkRemover.ps1 | iex
 #>
 [CmdletBinding()]
 param(
@@ -17,16 +21,16 @@ param(
     [switch]$DryRun,
     [switch]$Undo,
     [switch]$SkipRestorePoint,
-    [string[]]$Only
+    [string[]]$Only,
+    [ValidateSet('Basic', 'Recommended', 'Aggressive')][string]$Preset
 )
-
-Set-StrictMode -Version 2
-$ErrorActionPreference = 'Stop'
 
 $Script:Version = '1.0.0'
 $Script:DataDir = Join-Path $env:ProgramData 'WindowsJunkRemover'
 $Script:Backup  = New-Object System.Collections.ArrayList
 $Script:Changes = 0
+$Script:BoundParams = $PSBoundParameters
+$Script:SourceUrl = 'https://raw.githubusercontent.com/hsarkangel/junkremover/main/JunkRemover.ps1'
 
 # ---------------------------------------------------------------- output
 
@@ -228,10 +232,16 @@ $Tweaks = @(
        Action = { Clear-TempFiles } }
 )
 
+$Presets = [ordered]@{
+    Basic       = @('ads', 'adid', 'bing', 'widgets')
+    Recommended = @($Tweaks | Where-Object { $_.Default } | ForEach-Object { $_.Id })
+    Aggressive  = @($Tweaks | ForEach-Object { $_.Id })
+}
+
 # ---------------------------------------------------------------- safety
 
 function New-SafetyRestorePoint {
-    if ($SkipRestorePoint -or $DryRun) { return }
+    if ($SkipRestorePoint -or $DryRun) { return $true }
     Write-Step 'Creating a System Restore point first (this can take a minute)'
     $freqKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
     $hadFreq = $false
@@ -253,7 +263,7 @@ function New-SafetyRestorePoint {
         Write-Note "Could not create a restore point: $($_.Exception.Message)"
         if (-not ($All -or $Only)) {
             $answer = Read-Host '    Continue without a restore point? (y/N)'
-            if ($answer -notmatch '^[yY]') { Write-Host '  Nothing was changed.'; exit 1 }
+            if ($answer -notmatch '^[yY]') { return $false }
         }
     } finally {
         if ($hadFreq) {
@@ -262,6 +272,7 @@ function New-SafetyRestorePoint {
             Remove-ItemProperty -Path $freqKey -Name 'SystemRestorePointCreationFrequency' -ErrorAction SilentlyContinue
         }
     }
+    return $true
 }
 
 function Save-Backup {
@@ -324,14 +335,18 @@ function Show-Menu {
             Write-Host ('            {0}' -f $t.Note) -ForegroundColor DarkGray
         }
         Write-Host ''
-        Write-Host '  Type numbers to switch items on or off (example: 3 9)'
-        Write-Host '  A = all   N = none   U = undo last run   Q = quit'
+        Write-Host '  Presets:  B = Basic (ads and tracking only)   R = Recommended   A = Aggressive (everything)'
+        Write-Host '  Type numbers to switch single items on or off (example: 3 9)'
+        Write-Host '  N = none   U = undo last run   Q = quit'
         $answer = Read-Host '  Press Enter to start'
         $answer = "$answer".Trim()
         if ($answer -eq '') { break }
-        elseif ($answer -match '^[qQ]$') { exit 0 }
+        elseif ($answer -match '^[qQ]$') { return 'quit' }
         elseif ($answer -match '^[uU]$') { return 'undo' }
-        elseif ($answer -match '^[aA]$') { foreach ($t in $Tweaks) { $selected[$t.Id] = $true } }
+        elseif ($answer -match '^[bBrRaA]$') {
+            $name = @{ b = 'Basic'; r = 'Recommended'; a = 'Aggressive' }[$answer.ToLower()]
+            foreach ($t in $Tweaks) { $selected[$t.Id] = ($Presets[$name] -contains $t.Id) }
+        }
         elseif ($answer -match '^[nN]$') { foreach ($t in $Tweaks) { $selected[$t.Id] = $false } }
         else {
             foreach ($part in ($answer -split '[\s,]+')) {
@@ -348,63 +363,77 @@ function Show-Menu {
 
 # ---------------------------------------------------------------- main
 
-if (-not (Test-IsAdmin)) {
-    if ($PSCommandPath) {
-        $passArgs = @()
-        foreach ($k in $PSBoundParameters.Keys) {
-            $v = $PSBoundParameters[$k]
-            if ($v -is [System.Management.Automation.SwitchParameter]) { if ($v.IsPresent) { $passArgs += "-$k" } }
-            else { $passArgs += "-$k"; $passArgs += ($v -join ',') }
-        }
+function Invoke-JunkRemover {
+    Set-StrictMode -Version 2
+    $ErrorActionPreference = 'Stop'
+
+    if (-not (Test-IsAdmin)) {
         Write-Host 'Asking Windows for administrator rights...'
-        Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"") + $passArgs)
-        exit 0
+        if ($PSCommandPath) {
+            $passArgs = @()
+            foreach ($k in $Script:BoundParams.Keys) {
+                $v = $Script:BoundParams[$k]
+                if ($v -is [System.Management.Automation.SwitchParameter]) { if ($v.IsPresent) { $passArgs += "-$k" } }
+                else { $passArgs += "-$k"; $passArgs += ($v -join ',') }
+            }
+            Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"") + $passArgs)
+        } else {
+            # Started with irm | iex: open an elevated window that downloads it again.
+            Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "irm '$Script:SourceUrl' | iex")
+        }
+        return
     }
-    throw 'Please run this as administrator.'
-}
 
-$interactive = -not ($All -or $Undo -or $Only)
+    $interactive = -not ($All -or $Undo -or $Only -or $Preset)
 
-if ($Undo) {
-    Write-Banner
-    Invoke-Undo
-    exit 0
-}
-
-if ($Only) {
-    $wanted = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLower() })
-    $unknown = @($wanted | Where-Object { $_ -notin @($Tweaks | ForEach-Object { $_.Id }) })
-    if ($unknown.Count -gt 0) { throw "Unknown item(s): $($unknown -join ', '). Valid: $(($Tweaks | ForEach-Object { $_.Id }) -join ', ')" }
-    $chosen = @($Tweaks | Where-Object { $wanted -contains $_.Id })
-} elseif ($All) {
-    $chosen = @($Tweaks | Where-Object { $_.Default })
-} else {
-    $chosen = @(Show-Menu)
-    if ($chosen.Count -eq 1 -and $chosen[0] -is [string] -and $chosen[0] -eq 'undo') {
+    if ($Undo) {
+        Write-Banner
         Invoke-Undo
-        Read-Host '  Press Enter to close' | Out-Null
-        exit 0
+        return
     }
-}
 
-Write-Banner
-if ($chosen.Count -eq 0) { Write-Host '  Nothing selected. Nothing was changed.'; exit 0 }
-
-New-SafetyRestorePoint
-try {
-    foreach ($t in $chosen) {
-        Write-Step $t.Title
-        & $t.Action
+    $validIds = @($Tweaks | ForEach-Object { $_.Id })
+    if ($Only) {
+        $wanted = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLower() })
+        $unknown = @($wanted | Where-Object { $validIds -notcontains $_ })
+        if ($unknown.Count -gt 0) { throw "Unknown item(s): $($unknown -join ', '). Valid: $($validIds -join ', ')" }
+        $chosen = @($Tweaks | Where-Object { $wanted -contains $_.Id })
+    } elseif ($Preset) {
+        $chosen = @($Tweaks | Where-Object { $Presets[$Preset] -contains $_.Id })
+    } elseif ($All) {
+        $chosen = @($Tweaks | Where-Object { $_.Default })
+    } else {
+        $chosen = @(Show-Menu)
+        if ($chosen.Count -eq 1 -and $chosen[0] -is [string]) {
+            if ($chosen[0] -eq 'undo') {
+                Invoke-Undo
+                Read-Host '  Press Enter to close' | Out-Null
+            }
+            return
+        }
     }
-} finally {
-    Save-Backup
+
+    Write-Banner
+    if ($chosen.Count -eq 0) { Write-Host '  Nothing selected. Nothing was changed.'; return }
+
+    if (-not (New-SafetyRestorePoint)) { Write-Host '  Nothing was changed.'; return }
+    try {
+        foreach ($t in $chosen) {
+            Write-Step $t.Title
+            & $t.Action
+        }
+    } finally {
+        Save-Backup
+    }
+
+    Write-Host ''
+    if ($DryRun) {
+        Write-Host "  Dry run finished: $Script:Changes change(s) would be made." -ForegroundColor Yellow
+    } else {
+        Write-Host "  Done: $Script:Changes change(s) made." -ForegroundColor Green
+        Write-Host '  Restart the computer to finish. To undo, run this tool again and press U.' -ForegroundColor Green
+    }
+    if ($interactive) { Read-Host '  Press Enter to close' | Out-Null }
 }
 
-Write-Host ''
-if ($DryRun) {
-    Write-Host "  Dry run finished: $Script:Changes change(s) would be made." -ForegroundColor Yellow
-} else {
-    Write-Host "  Done: $Script:Changes change(s) made." -ForegroundColor Green
-    Write-Host '  Restart the computer to finish. To undo, run this tool again and press U.' -ForegroundColor Green
-}
-if ($interactive) { Read-Host '  Press Enter to close' | Out-Null }
+Invoke-JunkRemover

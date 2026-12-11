@@ -21,5 +21,16 @@ jobs:
           if (@($r | Where-Object Severity -eq 'Error').Count -gt 0) { exit 1 }
       - name: Dry run changes nothing
         run: .\JunkRemover.ps1 -All -DryRun
+      - name: Presets (dry run)
+        run: |
+          .\JunkRemover.ps1 -Preset Basic -DryRun
+          .\JunkRemover.ps1 -Preset Aggressive -DryRun
+      - name: Quick-start mode (irm | iex) opens the menu and quits without closing PowerShell
+        timeout-minutes: 3
+        run: |
+          $out = 'q' | powershell.exe -NoProfile -Command "Get-Content -Raw .\JunkRemover.ps1 | Invoke-Expression; 'STILL-ALIVE'"
+          $out | Write-Host
+          if (-not ($out -match 'STILL-ALIVE')) { Write-Host 'PowerShell window would have closed'; exit 1 }
+          if (-not ($out -match 'Presets')) { Write-Host 'Menu did not show'; exit 1 }
       - name: Apply and undo
         run: .\tests\Test-ApplyUndo.ps1
